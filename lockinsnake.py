@@ -1,6 +1,7 @@
 #importing what is needed for the snake game
 import turtle
 import random
+import time
 
 #setting up the screen
 wn = turtle.Screen()
@@ -16,6 +17,42 @@ head.color("white")
 head.penup()
 head.goto(0,0) #starting position for snake
 head.direction = "stop"
+
+#creating food 
+food_list = []
+def food_setup():
+    food = turtle.Turtle()
+    food.speed(0)
+    food.shape("circle")
+    food.color("yellow")
+    food.penup()
+    food.goto(random.randint(-290, 290), random.randint(-290, 290))
+    food_list.append(food)
+
+# creating food respawning mechanism
+
+# score and message setup
+score = 0
+high_score = 0
+scoreboard = turtle.Turtle()
+scoreboard.hideturtle()
+scoreboard.penup()
+scoreboard.color("white")
+scoreboard.goto(0,290)
+
+message = turtle.Turtle()
+message.hideturtle()
+message.penup()
+message.color("white")
+
+def update_score():
+    scoreboard.clear()
+    scoreboard.goto(0, 290)
+    scoreboard.write(
+        f"Score: {score}    High Score: {high_score}",
+        align="center",
+        font=("Times New Roman ", 24, "normal")
+    )
 
 #creating functions for head movement
 def go_up():
@@ -47,8 +84,22 @@ wn.onkeypress(go_down, 'Down')
 wn.onkeypress(go_left, 'Left')
 wn.onkeypress(go_right, 'Right')
 
+food_setup()
+update_score()
 while True:
+    time.sleep(0.1)
     wn.update()
     move()
-    
+    for food in food_list:
+        if head.distance(food) < 20:
+            foodx = random.randint(-290, 290)
+            foody = random.randint(-290, 290)
+            food.goto(foodx, foody)
+            score += 1
+            if score > high_score:
+                high_score = score
+            scoreboard.clear()     
+            scoreboard.write(f'Score: {score}  High Score: {high_score}', align='center', font=('Times New Roman', 24, 'normal'))   
+        
+
 wn.mainloop()
