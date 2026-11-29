@@ -106,7 +106,19 @@ def food_setup():
 
 # setting up the score, hearts/lives, and messages
 score = 0
-high_score = 0
+# high score is saved in a file so it's still there next time you play
+def load_high_score():
+    try:
+        with open("high_score.txt") as f:
+            return int(f.read())
+    except (FileNotFoundError, ValueError):
+        return 0   # first time playing (no file yet) or the file is broken
+
+def save_high_score():
+    with open("high_score.txt", "w") as f:
+        f.write(str(high_score))
+
+high_score = load_high_score()
 lives = 3
 game_over = False
 pause = False
@@ -323,6 +335,8 @@ try:
                     score += 1
                     if score > high_score:
                         high_score = score
+                        save_high_score()
+
                     grow_snake()
                     foods_eaten += 1
                     update_score()

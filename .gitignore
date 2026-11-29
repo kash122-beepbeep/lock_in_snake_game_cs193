@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# adding highscore to git ignore so it doesn't get saved on git
+high_score.txt
+
