@@ -2,6 +2,7 @@
 import turtle
 import random
 import time
+import math
 
 #setting up the screen
 wn = turtle.Screen()
@@ -9,6 +10,16 @@ wn.title("Lock In Snake Game")
 wn.bgcolor("black")
 wn.setup(width=600, height=600)
 wn.tracer(0)
+
+# creating a custom heart shape
+heart_shape = tuple(
+    (16 * math.sin(t) ** 3 * 1.2,
+     (13 * math.cos(t) - 5 * math.cos(2*t)
+      - 2 * math.cos(3*t) - math.cos(4*t)) * 1.2)
+    for t in [i * 2 * math.pi / 100 for i in range(100)]
+)
+
+wn.register_shape("heart", heart_shape)
 
 #creating snake head
 head = turtle.Turtle()
@@ -33,11 +44,28 @@ def food_setup():
 # score and message setup
 score = 0
 high_score = 0
+lives = 3
+game_over = False
+pause = False
+
 scoreboard = turtle.Turtle()
 scoreboard.hideturtle()
 scoreboard.penup()
 scoreboard.color("white")
 scoreboard.goto(0,290)
+
+# creating heart turtles to represent lives
+hearts = []
+
+for i in range(3):
+    heart = turtle.Turtle()
+    heart.shape("heart")
+    heart.setheading(90)
+    heart.color("red")
+    heart.penup()
+    heart.shapesize(stretch_wid=0.35, stretch_len=0.35)
+    heart.goto(200 + (i * 30), 265)
+    hearts.append(heart)
 
 message = turtle.Turtle()
 message.hideturtle()
@@ -46,26 +74,27 @@ message.color("white")
 
 def update_score():
     scoreboard.clear()
-    scoreboard.goto(0, 290)
+    scoreboard.goto(0, 280)
     scoreboard.write(
         f"Score: {score}    High Score: {high_score}",
         align="center",
-        font=("Times New Roman ", 24, "normal")
+        font=("Times New Roman ", 20, "normal")
     )
 
 #creating functions for head movement
 def go_up():
-    if head.direction != "down":
+    if head.direction != "down" and not game_over and not pause:
         head.direction = "up"
 def go_down():
-    if head.direction != "up":
+    if head.direction != "up" and not game_over and not pause:
         head.direction = "down"
 def go_left():
-    if head.direction != "right":
+    if head.direction != "right" and not game_over and not pause:
         head.direction = "left"
 def go_right():
-    if head.direction != "left":
+    if head.direction != "left" and not game_over and not pause:
         head.direction = "right"
+
 def move():
     if head.direction == 'up':
         head.sety(head.ycor() + 20)
@@ -76,49 +105,102 @@ def move():
     if head.direction == 'right':
         head.setx(head.xcor() + 20)
 
+# continue game after pause
+def continue_game():
+    global pause
+
+    if pause and not game_over:
+        pause = False
+        message.clear()
+
+# adding a lose snake function for when the user loses
+def snake_lose():
+    global lives, game_over, pause
+
+    if game_over or pause:
+        return
+
+    lives -= 1
+    hearts[lives].hideturtle()
+
+    # reset the snake head
+    head.goto(0, 0)
+    head.direction = "stop"
+
+    # keep the snake body but reposition it behind the head
+    for i, segment in enumerate(segments):
+        segment.goto(-20 * (i + 1), 0)
+        segment.showturtle()
+
+    update_score()
+
+    if lives <= 0:
+        game_over = True
+        message.goto(0, 0)
+        message.write("GAME OVER", align="center", font=("Arial", 30, "bold"))
+    else:
+        pause = True
+        message.goto(0, -50)
+        message.write("Press SPACE to continue", align="center", font=("Arial", 18, "bold"))
+
 #connect the head movement functions to arrow key presses
 wn.listen()
 wn.onkeypress(go_up, "Up")
 wn.onkeypress(go_down, 'Down')
 wn.onkeypress(go_left, 'Left')
 wn.onkeypress(go_right, 'Right')
+wn.onkeypress(continue_game, "space")
 
 food_setup()
 update_score()
+
 # create a list to store snake body segments
 segments = []
 
 while True:
     time.sleep(0.1)
     wn.update()
-    for food in food_list:
-        if head.distance(food) < 20:
-            foodx = random.randint(-290, 290)
-            foody = random.randint(-290, 290)
-            food.goto(foodx, foody)
-            score += 1
-            if score > high_score:
-                high_score = score
-            scoreboard.clear()     
-            scoreboard.write(f'Score: {score}  High Score: {high_score}', align='center', font=('Times New Roman', 24, 'normal'))   
 
-            new_segment = turtle.Turtle()
-            new_segment.speed(0)
-            new_segment.shape("square")
-            new_segment.color("white")
-            new_segment.penup()
-            segments.append(new_segment)
+    if not game_over and not pause and head.direction != "stop":
 
-    
-    for i in range(len(segments)-1, 0, -1):
-        x = segments[i-1].xcor()
-        y = segments[i-1].ycor()
-        segments[i].goto(x, y)
-    if len(segments) > 0:
-        x = head.xcor()
-        y = head.ycor()
-        segments[0].goto(x, y)
+        for food in food_list:
+            if head.distance(food) < 20:
+                foodx = random.randint(-290, 290)
+                foody = random.randint(-290, 290)
+                food.goto(foodx, foody)
+                score += 1
+                if score > high_score:
+                    high_score = score
+                scoreboard.clear()
+                update_score()
 
-    move()
+                new_segment = turtle.Turtle()
+                new_segment.speed(0)
+                new_segment.shape("square")
+                new_segment.color("white")
+                new_segment.penup()
+                segments.append(new_segment)
+
+        for i in range(len(segments)-1, 0, -1):
+            x = segments[i-1].xcor()
+            y = segments[i-1].ycor()
+            segments[i].goto(x, y)
+
+        if len(segments) > 0:
+            x = head.xcor()
+            y = head.ycor()
+            segments[0].goto(x, y)
+
+        move()
+
+        # wall collision game lose
+        if head.xcor()>290 or head.xcor()<-290 or head.ycor()>290 or head.ycor()<-290:
+            snake_lose()
+
+        # body collision lose
+        for segment in segments:
+            if segment.distance(head) < 20:
+                snake_lose()
+                break
 
 wn.mainloop()
