@@ -13,6 +13,7 @@ wn.setup(width=600, height=600)
 wn.tracer(0)  # we redraw the screen ourselves
 
 food_per_card = 3  # test every 3 foods
+game_speed = 0.1  # seconds between moves: fast enough to be fun but still easy to control
 
 # making the flashcards in a term definition format (3 to 10 cards)
 def create_cards():
@@ -43,7 +44,7 @@ def create_cards():
 
 
 def normalize(text):
-    # ignore capitals, extra spaces and end punctuation
+    # so players aren't penalized for an extra space or messed-up capitals
     return " ".join(text.lower().split()).strip(".!?,")
 
 # startup the flashcard set
@@ -144,12 +145,11 @@ def update_score():
     scoreboard.clear()
     scoreboard.goto(-290, 262)  # left side, away from the hearts
     text = f"Score: {score}   High: {high_score}"
-    if flashcards:
-        foods_left = food_per_card - (foods_eaten % food_per_card)
-        text += f"   Cards: {cards_correct}/{cards_asked}   Next card in: {foods_left}"
+    foods_left = food_per_card - (foods_eaten % food_per_card)
+    text += f"   Cards: {cards_correct}/{cards_asked}   Next card in: {foods_left}"
     scoreboard.write(text, align="left", font=("Times New Roman", 14, "normal"))
 
-# game functions!!
+# game functions
 # function to add tail segments to the snake
 def grow_snake():
     new_segment = turtle.Turtle()
@@ -174,8 +174,7 @@ def lose_life():
 def show_game_over(extra_lines=()):
     lines = list(extra_lines)
     lines.append(("GAME OVER", "white", 30))
-    if flashcards:
-        lines.append((f"You got {cards_correct} of {cards_asked} flashcards right", "white", 16))
+    lines.append((f"You got {cards_correct} of {cards_asked} flashcards right", "white", 16))
     lines.append(("Press R to play again", "white", 18))
     show_message(lines, y=60)
 
@@ -309,10 +308,10 @@ wn.onkeypress(restart_game, "r")
 food_setup()
 update_score()
 
-# main game loop (originally a while loop)
+# main game loop
 try:
     while True:
-        time.sleep(0.1)  # game speed
+        time.sleep(game_speed)
         wn.update()
 
         if not game_over and not pause and head.direction != "stop":
@@ -328,7 +327,7 @@ try:
                     foods_eaten += 1
                     update_score()
 
-                    if flashcards and foods_eaten % food_per_card == 0:
+                    if foods_eaten % food_per_card == 0:
                         ask_flashcard()
 
             # don't move while paused
