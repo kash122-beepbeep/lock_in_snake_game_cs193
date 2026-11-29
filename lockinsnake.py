@@ -3,6 +3,7 @@ import turtle
 import random
 import time
 import math
+import tkinter
 
 #setting up the screen
 wn = turtle.Screen()
@@ -29,15 +30,32 @@ head.penup()
 head.goto(0,0) #starting position for snake
 head.direction = "stop"
 
-#creating food 
+# the direction the snake ACTUALLY moved last tick
+# (used to stop the snake reversing into itself if two keys are pressed quickly)
+last_moved = "stop"
+
+# create a list to store snake body segments
+segments = []
+
+#creating food
 food_list = []
+
+def random_food_position():
+    # food sits on the same grid the snake moves on and doesnt spawn on the snake or hearts
+    while True:
+        x = random.randrange(-280, 281, 20)
+        y = random.randrange(-280, 241, 20)
+        on_snake = head.distance(x, y) < 20 or any(s.distance(x, y) < 20 for s in segments)
+        if not on_snake:
+            return x, y
+
 def food_setup():
     food = turtle.Turtle()
     food.speed(0)
     food.shape("circle")
     food.color("yellow")
     food.penup()
-    food.goto(random.randint(-290, 290), random.randint(-290, 290))
+    food.goto(random_food_position())
     food_list.append(food)
 
 
@@ -74,28 +92,29 @@ message.color("white")
 
 def update_score():
     scoreboard.clear()
-    scoreboard.goto(0, 280)
+    scoreboard.goto(0, 260)
     scoreboard.write(
         f"Score: {score}    High Score: {high_score}",
         align="center",
-        font=("Times New Roman ", 20, "normal")
+        font=("Times New Roman", 20, "normal")
     )
 
-#creating functions for head movement
+#creating functions for head movement 
 def go_up():
-    if head.direction != "down" and not game_over and not pause:
+    if last_moved != "down" and not game_over and not pause:
         head.direction = "up"
 def go_down():
-    if head.direction != "up" and not game_over and not pause:
+    if last_moved != "up" and not game_over and not pause:
         head.direction = "down"
 def go_left():
-    if head.direction != "right" and not game_over and not pause:
+    if last_moved != "right" and not game_over and not pause:
         head.direction = "left"
 def go_right():
-    if head.direction != "left" and not game_over and not pause:
+    if last_moved != "left" and not game_over and not pause:
         head.direction = "right"
 
 def move():
+    global last_moved
     if head.direction == 'up':
         head.sety(head.ycor() + 20)
     if head.direction == 'down':
@@ -104,6 +123,7 @@ def move():
         head.setx(head.xcor() - 20)
     if head.direction == 'right':
         head.setx(head.xcor() + 20)
+    last_moved = head.direction
 
 # continue game after pause
 def continue_game():
@@ -115,7 +135,7 @@ def continue_game():
 
 # adding a lose snake function for when the user loses
 def snake_lose():
-    global lives, game_over, pause
+    global lives, game_over, pause, last_moved
 
     if game_over or pause:
         return
@@ -126,11 +146,12 @@ def snake_lose():
     # reset the snake head
     head.goto(0, 0)
     head.direction = "stop"
+    last_moved = "stop"
 
-    # keep the snake body but reposition it behind the head
-    for i, segment in enumerate(segments):
-        segment.goto(-20 * (i + 1), 0)
-        segment.showturtle()
+    # keep the snake body but stack it under the head;
+    # it uncoils behind the head whichever way the player goes next to continue gameplay smoothly
+    for segment in segments:
+        segment.goto(0, 0)
 
     update_score()
 
@@ -138,10 +159,40 @@ def snake_lose():
         game_over = True
         message.goto(0, 0)
         message.write("GAME OVER", align="center", font=("Arial", 30, "bold"))
+        message.goto(0, -40)
+        message.write("Press R to play again", align="center", font=("Arial", 18, "bold"))
     else:
         pause = True
         message.goto(0, -50)
         message.write("Press SPACE to continue", align="center", font=("Arial", 18, "bold"))
+
+# restart after game over
+def restart_game():
+    global score, lives, game_over, pause, last_moved
+
+    if not game_over:
+        return
+
+    for segment in segments:
+        segment.hideturtle()
+    segments.clear()
+
+    score = 0
+    lives = 3
+    game_over = False
+    pause = False
+    for heart in hearts:
+        heart.showturtle()
+
+    head.goto(0, 0)
+    head.direction = "stop"
+    last_moved = "stop"
+
+    for food in food_list:
+        food.goto(random_food_position())
+
+    message.clear()
+    update_score()
 
 #connect the head movement functions to arrow key presses
 wn.listen()
@@ -150,57 +201,58 @@ wn.onkeypress(go_down, 'Down')
 wn.onkeypress(go_left, 'Left')
 wn.onkeypress(go_right, 'Right')
 wn.onkeypress(continue_game, "space")
+wn.onkeypress(restart_game, "r")
 
 food_setup()
 update_score()
 
-# create a list to store snake body segments
-segments = []
+try:
+    while True:
+        time.sleep(0.1)
+        wn.update()
 
-while True:
-    time.sleep(0.1)
-    wn.update()
+        if not game_over and not pause and head.direction != "stop":
 
-    if not game_over and not pause and head.direction != "stop":
+            for food in food_list:
+                if head.distance(food) < 20:
+                    score += 1
+                    if score > high_score:
+                        high_score = score
+                    update_score()
 
-        for food in food_list:
-            if head.distance(food) < 20:
-                foodx = random.randint(-290, 290)
-                foody = random.randint(-290, 290)
-                food.goto(foodx, foody)
-                score += 1
-                if score > high_score:
-                    high_score = score
-                scoreboard.clear()
-                update_score()
+                    new_segment = turtle.Turtle()
+                    new_segment.speed(0)
+                    new_segment.shape("square")
+                    new_segment.color("white")
+                    new_segment.penup()
+                    # place it at the tail (instead of flashing at 0,0)
+                    tail = segments[-1] if segments else head
+                    new_segment.goto(tail.xcor(), tail.ycor())
+                    segments.append(new_segment)
 
-                new_segment = turtle.Turtle()
-                new_segment.speed(0)
-                new_segment.shape("square")
-                new_segment.color("white")
-                new_segment.penup()
-                segments.append(new_segment)
+                    food.goto(random_food_position())
 
-        for i in range(len(segments)-1, 0, -1):
-            x = segments[i-1].xcor()
-            y = segments[i-1].ycor()
-            segments[i].goto(x, y)
+            for i in range(len(segments)-1, 0, -1):
+                x = segments[i-1].xcor()
+                y = segments[i-1].ycor()
+                segments[i].goto(x, y)
 
-        if len(segments) > 0:
-            x = head.xcor()
-            y = head.ycor()
-            segments[0].goto(x, y)
+            if len(segments) > 0:
+                x = head.xcor()
+                y = head.ycor()
+                segments[0].goto(x, y)
 
-        move()
+            move()
 
-        # wall collision game lose
-        if head.xcor()>290 or head.xcor()<-290 or head.ycor()>290 or head.ycor()<-290:
-            snake_lose()
-
-        # body collision lose
-        for segment in segments:
-            if segment.distance(head) < 20:
+            # wall collision game lose
+            if head.xcor()>290 or head.xcor()<-290 or head.ycor()>290 or head.ycor()<-290:
                 snake_lose()
-                break
 
-wn.mainloop()
+            # body collision lose
+            for segment in segments:
+                if segment.distance(head) < 20:
+                    snake_lose()
+                    break
+except (turtle.Terminator, tkinter.TclError):
+    # closing the window while the loop is running would otherwise crash with an error because the while true would keep running
+    pass
