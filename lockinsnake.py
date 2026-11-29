@@ -29,7 +29,6 @@ def food_setup():
     food.goto(random.randint(-290, 290), random.randint(-290, 290))
     food_list.append(food)
 
-# creating food respawning mechanism
 
 # score and message setup
 score = 0
@@ -86,10 +85,12 @@ wn.onkeypress(go_right, 'Right')
 
 food_setup()
 update_score()
+# create a list to store snake body segments
+segments = []
+
 while True:
     time.sleep(0.1)
     wn.update()
-    move()
     for food in food_list:
         if head.distance(food) < 20:
             foodx = random.randint(-290, 290)
@@ -100,6 +101,24 @@ while True:
                 high_score = score
             scoreboard.clear()     
             scoreboard.write(f'Score: {score}  High Score: {high_score}', align='center', font=('Times New Roman', 24, 'normal'))   
-        
+
+            new_segment = turtle.Turtle()
+            new_segment.speed(0)
+            new_segment.shape("square")
+            new_segment.color("white")
+            new_segment.penup()
+            segments.append(new_segment)
+
+    
+    for i in range(len(segments)-1, 0, -1):
+        x = segments[i-1].xcor()
+        y = segments[i-1].ycor()
+        segments[i].goto(x, y)
+    if len(segments) > 0:
+        x = head.xcor()
+        y = head.ycor()
+        segments[0].goto(x, y)
+
+    move()
 
 wn.mainloop()
