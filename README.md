@@ -68,3 +68,5 @@ Once you start the game, you're prompted to add your flashcards. At this stage o
 - [ ] Save flashcards to a file, so you don't have to rewrite them each time
 - [ ] Work on the visual interface to make the game more aesthetically pleasing
 - [ ] Known limitation: closing the window during card setup shows an error
+## Demo
+[Watch the video walkthrough](https://youtu.be/h95ZPzvYvog)
