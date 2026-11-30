@@ -7,7 +7,7 @@ The problem I aim to solve is one I've personally dealt with myself: zoning out 
 ## How It Works
 Once you start the game, you're prompted to add your flashcards. At this stage of development you can add anywhere from 3 to 10 cards, each with a term and a definition, which you'll be tested on as you play. The game works like a normal Snake game, but every three foods you get tested on a flashcard: a definition pops up and you type the term. Cards come up in a random order, and any card you get wrong comes back again sooner so you get more practice on it. You start with 3 lives, and getting a flashcard wrong loses you a life, just like a normal collision with a wall or your own body. After a card or a crash, press SPACE to keep playing. When you run out of lives, the game shows how many flashcards you got right, and you can press R to play again. Your high score is saved between sessions.
 
-![System diagram](system_diagram_revised .png)
+![System diagram](system_diagram_revised.png)
 
 ### What changed since HW 9
 - **Pygame → turtle:** turtle felt like an easier option for the visuals I was going for
